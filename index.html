@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskSense — Agentic Risk Scenario Engine | SandboxAQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header class="fade-in">
+  <div class="logo">
+    <div class="logo-badge">RS</div>
+    <div class="logo-text">
+      <div class="logo-wordmark">RiskSense</div>
+      <div class="logo-sub">by SandboxAQ</div>
+    </div>
+  </div>
+  <div class="hdr-divider"></div>
+  <div class="portfolio-selector">
+    <span class="portfolio-label">Portfolio</span>
+    <select class="portfolio-select">
+      <option>Meridian Re — Global Cat Portfolio</option>
+      <option>Apex Life — Annuity Book</option>
+      <option>Harbor P&amp;C — Property Catastrophe</option>
+    </select>
+  </div>
+  <div class="hdr-spacer"></div>
+  <div class="status-pill">
+    <div class="pulse-dot"></div>
+    <span id="status-text">3 agents active · Last run: 14s ago</span>
+  </div>
+  <button class="export-btn">↗ Export to Board Report</button>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ MAIN -->
+<main>
+
+  <!-- ───────────────────────────── LEFT PANEL -->
+  <div class="left-panel">
+
+    <!-- Scenario Builder -->
+    <div class="panel-section fade-in delay-1">
+      <div class="section-header">// Scenario Builder</div>
+
+      <textarea class="scenario-input" id="scenario-input"
+        placeholder="Describe a stress scenario...">Simulate a correlated credit + equity drawdown triggered by Fed rate shock of +150bps, with concurrent commercial real estate distress in Tier 1 cities</textarea>
+
+      <!-- Sliders -->
+      <div class="sliders-grid">
+        <div class="slider-row">
+          <div class="slider-label-row">
+            <span class="slider-label">SHOCK MAGNITUDE — Severity</span>
+            <span class="slider-value" id="val-severity">2.1σ</span>
+          </div>
+          <input type="range" id="slider-severity" min="10" max="40" value="21" step="1">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label-row">
+            <span class="slider-label">CORRELATION BOOST — Contagion</span>
+            <span class="slider-value" id="val-contagion">68%</span>
+          </div>
+          <input type="range" id="slider-contagion" min="0" max="100" value="68" step="1">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label-row">
+            <span class="slider-label">TIME HORIZON — Months</span>
+            <span class="slider-value" id="val-horizon">12</span>
+          </div>
+          <input type="range" id="slider-horizon" min="3" max="36" value="12" step="1">
+        </div>
+      </div>
+
+      <!-- Run button -->
+      <button class="run-btn" id="run-btn" onclick="runScenario()">
+        <div class="spinner" id="spinner"></div>
+        <span id="run-btn-text">▶ Run Scenario</span>
+      </button>
+
+      <!-- Preset chips -->
+      <div class="preset-chips">
+        <div class="chip active" onclick="applyPreset('fedshock', this)">Fed Shock</div>
+        <div class="chip" onclick="applyPreset('gfc', this)">2008 GFC Replay</div>
+        <div class="chip" onclick="applyPreset('covid', this)">COVID Liquidity Shock</div>
+        <div class="chip" onclick="applyPreset('climate', this)">Climate Tail — Cat 5</div>
+        <div class="chip" onclick="applyPreset('custom', this)">Custom</div>
+      </div>
+    </div>
+
+    <!-- Agent Feed -->
+    <div class="agent-feed-wrapper fade-in delay-2">
+      <div class="section-header">// Agent Activity Feed</div>
+      <div class="agent-feed" id="agent-feed">
+        <div class="feed-entry">
+          <span class="feed-time">00:00</span>
+          <span class="feed-agent agent-macro">Macro Agent</span>
+          <span class="feed-msg">Ready. 3 agents standing by.</span>
+        </div>
+        <div class="feed-entry">
+          <span class="feed-time">00:01</span>
+          <span class="feed-agent agent-corr">Correlation</span>
+          <span class="feed-msg">Market data feeds connected. 847 instruments indexed.</span>
+        </div>
+        <div class="feed-entry">
+          <span class="feed-time">00:02</span>
+          <span class="feed-agent agent-tail">Tail Agent</span>
+          <span class="feed-msg">Monte Carlo engine warm. 50,000 paths available.</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /left-panel -->
+
+  <!-- ───────────────────────────── RIGHT PANEL -->
+  <div class="right-panel">
+
+    <!-- Metric Cards -->
+    <div class="metrics-row fade-in delay-2">
+      <div class="metric-card" id="card-var">
+        <div class="metric-label">Portfolio VaR (99%)</div>
+        <div class="metric-value" id="val-var">$142M</div>
+        <div class="metric-base" id="base-var">Base case</div>
+        <div class="metric-delta" id="delta-var" style="display:none"></div>
+      </div>
+      <div class="metric-card" id="card-es">
+        <div class="metric-label">Expected Shortfall</div>
+        <div class="metric-value" id="val-es">$198M</div>
+        <div class="metric-base" id="base-es">Base case</div>
+        <div class="metric-delta" id="delta-es" style="display:none"></div>
+      </div>
+      <div class="metric-card" id="card-solvency">
+        <div class="metric-label">Solvency Ratio</div>
+        <div class="metric-value" id="val-solvency">187%</div>
+        <div class="metric-base">Reg. min: 128%</div>
+        <div class="metric-delta" id="delta-solvency" style="display:none"></div>
+      </div>
+      <div class="metric-card" id="card-tail">
+        <div class="metric-label">Tail Loss (99.9%)</div>
+        <div class="metric-value" id="val-tail">$612M</div>
+        <div class="metric-base" id="base-tail">Base case</div>
+        <div class="metric-delta" id="delta-tail" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Efficiency Callout -->
+    <div class="efficiency-bar fade-in delay-3">
+      <div class="eff-item">
+        <span class="eff-label">RiskSense</span>
+        <span class="eff-value eff-teal">14 seconds</span>
+      </div>
+      <span class="eff-sep">|</span>
+      <div class="eff-item">
+        <span class="eff-label">Legacy Platform</span>
+        <span class="eff-value eff-amber">4–6 days</span>
+      </div>
+      <span class="eff-sep">|</span>
+      <div class="eff-item">
+        <span class="eff-label">Speed Improvement</span>
+        <span class="eff-value eff-teal">~2,500×</span>
+      </div>
+      <span class="eff-sep">|</span>
+      <div class="eff-item">
+        <span class="eff-label">Scenarios Explored</span>
+        <span class="eff-value eff-teal">50,000</span>
+      </div>
+      <span class="eff-sep">|</span>
+      <div class="eff-item">
+        <span class="eff-label">Legacy Scenarios</span>
+        <span class="eff-value eff-muted">3–5</span>
+      </div>
+    </div>
+
+    <!-- Chart Section -->
+    <div class="chart-section fade-in delay-3">
+      <div class="chart-header">
+        <div class="chart-title">Loss Distribution Curve</div>
+        <div class="chart-legend">
+          <div class="legend-item">
+            <div class="legend-line legend-dashed"></div>
+            <span>Base Portfolio</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-line legend-solid"></div>
+            <span>Stressed Scenario</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch"></div>
+            <span>Additional Exposure</span>
+          </div>
+        </div>
+      </div>
+      <div class="chart-canvas-wrapper">
+        <canvas id="loss-chart"></canvas>
+      </div>
+      <!-- Attribution bars -->
+      <div class="attribution-row">
+        <div class="attr-item">
+          <div class="attr-header">
+            <span>IG Credit</span>
+            <span class="attr-pct" id="attr-ig">34%</span>
+          </div>
+          <div class="attr-bar-bg">
+            <div class="attr-bar-fill" id="bar-ig" style="width:34%;background:#3B82F6;"></div>
+          </div>
+        </div>
+        <div class="attr-item">
+          <div class="attr-header">
+            <span>HY Bonds</span>
+            <span class="attr-pct" id="attr-hy">28%</span>
+          </div>
+          <div class="attr-bar-bg">
+            <div class="attr-bar-fill" id="bar-hy" style="width:28%;background:#F59E0B;"></div>
+          </div>
+        </div>
+        <div class="attr-item">
+          <div class="attr-header">
+            <span>Commercial RE</span>
+            <span class="attr-pct" id="attr-re">22%</span>
+          </div>
+          <div class="attr-bar-bg">
+            <div class="attr-bar-fill" id="bar-re" style="width:22%;background:#F87171;"></div>
+          </div>
+        </div>
+        <div class="attr-item">
+          <div class="attr-header">
+            <span>Other</span>
+            <span class="attr-pct" id="attr-other">16%</span>
+          </div>
+          <div class="attr-bar-bg">
+            <div class="attr-bar-fill" id="bar-other" style="width:16%;background:#6B7280;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Narrative Section -->
+    <div class="narrative-section fade-in delay-4">
+      <div class="narrative-header">
+        <div class="narrative-title">// Risk Narrative — Generated by Narrative Agent</div>
+        <div class="narrative-meta">
+          <div class="ai-badge">AI Generated · 91.4% confidence</div>
+          <div class="narrative-actions">
+            <button class="narrative-btn">↻ Regenerate</button>
+            <button class="narrative-btn">⎘ Copy to Report</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Placeholder shown before first run -->
+      <div class="narrative-placeholder" id="narrative-placeholder">
+        <div class="placeholder-icon">⟳</div>
+        <div class="placeholder-text">Run a scenario to generate the AI risk narrative</div>
+      </div>
+
+      <!-- Narrative content, fades in after run -->
+      <div class="narrative-body" id="narrative-body">
+        <div class="narrative-scenario-title" id="narrative-title"></div>
+        <div class="narrative-text" id="narrative-p1"></div>
+        <div class="narrative-text" id="narrative-p2"></div>
+        <div class="narrative-actions-block" id="narrative-actions"></div>
+      </div>
+    </div>
+
+  </div><!-- /right-panel -->
+</main>
+
+<script src="data.js"></script>
+<script src="chart-init.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
